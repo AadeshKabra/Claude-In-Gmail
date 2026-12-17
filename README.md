@@ -10,7 +10,7 @@ It works in two places, both driven by one shared spec:
 |---|---|---|
 | **Claude Skill** (`skill/gmail-rephrase`) | People who write and answer email from the Claude app, using the Gmail connector | Built (v0.3) |
 | **Local server** (`server/`) | Backend for the Chrome extension: runs the rephrase on your PC with `claude -p` | Built (v0.4) |
-| **Chrome extension** (`extension/`) | People who write in Gmail itself and want a "Rephrase" button | Next |
+| **Chrome extension** (`extension/`) | People who write in Gmail itself and want a "Rephrase" button | Built (v0.5), working in Gmail |
 
 ## Architecture
 
@@ -35,7 +35,7 @@ flowchart TB
         SK --> GC
     end
 
-    subgraph EXT["Chrome extension — Gmail UI (next)"]
+    subgraph EXT["Chrome extension — Gmail UI"]
         BTN["Rephrase button + chips<br/>tone · level · purpose · undo"]
         RD["Reads draft + thread<br/>from the Gmail page"]
         BTN --- RD
@@ -92,6 +92,13 @@ core/                     Shared spec (edit these)
 skill/gmail-rephrase/     The Claude Skill
   SKILL.md
   references/             Generated from core/ by the build script (don't edit)
+extension/                Chrome extension (Manifest V3)
+  manifest.json
+  content.js              Runs in Gmail: Rephrase bar, reads draft + thread, writes the rewrite
+  content.css
+  background.js           The only part that calls the local server
+  popup.html / popup.js   Click the extension icon: is the server running?
+  dev/mock-gmail.html     Fake Gmail page for testing content.js
 server/                   Local server for the Chrome extension
   app.py                  HTTP server: /health, /rephrase
   prompt.py               Builds the prompt from SKILL.md + core/ (shared with the tests)
@@ -122,6 +129,33 @@ dist/                     Build output (gmail-rephrase.zip)
    - "Make this more concise: *(paste text)*"
 
 Claude shows you the rewrite, then saves it as a Gmail draft when you agree.
+
+## Gmail extension
+
+**Install (once):**
+1. Make sure the local server is running (see below; `.\scripts\install-autostart.ps1` starts it at every login).
+2. In Chrome, open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and choose the `extension` folder of this project.
+4. Reload any open Gmail tabs.
+5. Optional: copy the extension's ID from `chrome://extensions` and set it as `ALLOWED_EXTENSION_ID` for the server, so no other extension can use it.
+
+**Use:** open a reply or a new email and click **✨ Rephrase** above the message body.
+- Your text is replaced with the rewrite. Your signature and the quoted earlier email are left alone, and Gmail autosaves the draft as usual.
+- The chips **Tone**, **Level**, **Purpose** show from the start. Pick one before rephrasing and it rephrases right away with that setting. After a rewrite they show what was chosen, marked *(auto)*; change one and it rewrites again from your **original** text with that setting fixed. A tone you pick is remembered for that recipient.
+- **Undo** puts your original text back.
+- Flags (problems to fix before sending) show in yellow under the bar.
+
+**Thread context** is read from the Gmail page: open messages in full, collapsed ones as a preview only (and the rewrite is told the thread is partial). Gmail hides some middle messages entirely in long threads; reading through the Gmail API is on the roadmap.
+
+**After editing the extension's files**, click the reload icon on its card in `chrome://extensions`, then reload Gmail.
+
+**Testing without Gmail:** serve the folder and open the fake page:
+```powershell
+python -m http.server 8790 --bind 127.0.0.1 --directory extension
+```
+then open `http://127.0.0.1:8790/dev/mock-gmail.html`. It stubs the extension APIs and records what would be sent to the server in `window.__payloads`.
+
+**If it stops working in Gmail:** Gmail's page structure isn't a public API, and Google changes it from time to time. The selectors content.js depends on are all in one place, `SEL` at the top of `extension/content.js`.
 
 ## Local server
 
@@ -168,6 +202,7 @@ This tests the rewriting rules, not the Gmail steps (finding drafts, saving). Th
 
 ## Changelog
 
+- **v0.5** — Chrome extension (`extension/`, v0.2.1): Rephrase bar in every Gmail compose and reply, Tone/Level/Purpose chips (shown from the start; picking one rephrases right away), Undo, flags, thread read from the page, tone remembered per recipient, server status popup with version. Chips are custom menus, because Gmail's compose box stops native dropdowns from opening. Tested on a fake Gmail page that copies Gmail's focus handling, and in real Gmail.
 - **v0.4** — Local server (`server/`) for the Chrome extension, running `claude -p`, with auto-start at login (`scripts/install-autostart.ps1`). The tests now use the server's prompt code. Spec fixes: no added reasons or consequences, even plausible ones; level 3 may reorder sentences within a paragraph, level 4 moves points between paragraphs; problems always go in flags.
 - **v0.3** — Test runner (`tests/`) with 14 cases and an automatic judge, using the Claude Code CLI. Fixes from the first runs: tone inference falls back to the register of your own draft when the other person hasn't written yet; flags are limited to problems you should act on before sending; "rewrite this as a [kind of email]" means level 4; dates may be reformatted but never changed. 14 of 14 cases pass.
 - **v0.2** — Split tone (how it sounds) from purpose (what it's for). New `purposes.md` (nudge, request, firm-follow-up, apology, decline, thank-you, update) and `settings.md` (minimum-click defaults and inference). `assertive` and `apologetic` moved from tones to purposes. Thread brief can be viewed and corrected on request.
@@ -177,7 +212,9 @@ This tests the rewriting rules, not the Gmail steps (finding drafts, saving). Th
 
 - [ ] Try the Skill on real threads and tune the tones and levels
 - [x] Local server with auto-start at login
-- [ ] Chrome extension: Manifest V3 content script with a Rephrase button, setting chips and Undo in the compose window
+- [x] Chrome extension: Rephrase button, setting chips and Undo in the compose window
+- [x] Try the extension in real Gmail (bar, rephrase, chips work)
+- [ ] Check thread reading on a long real thread, and that the rewrite is kept in the saved draft
 - [ ] Read the full thread through the Gmail API (the page hides collapsed older messages)
 - [ ] `LLM_PROVIDER=anthropic_api` with prompt caching, and cloud deployment
 - [ ] Free-text box: when a rewrite isn't right, type exactly what to change ("keep my first line, drop the apology")

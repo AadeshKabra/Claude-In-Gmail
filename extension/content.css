@@ -1,0 +1,96 @@
+/* Gmail Rephrase bar. Every class starts with cr- to stay clear of Gmail's own styles. */
+.cr-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  margin: 4px 0;
+  border-radius: 8px;
+  background: #f4f1ec;
+  font: 13px/1.4 "Google Sans", Roboto, Arial, sans-serif;
+  color: #3c3a36;
+}
+
+.cr-btn,
+.cr-undo,
+.cr-chip {
+  font: inherit;
+  border-radius: 14px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+.cr-btn {
+  border: 1px solid #c96442;
+  background: #c96442;
+  color: #fff;
+  font-weight: 500;
+}
+.cr-btn:hover:not(:disabled) { background: #b3573a; }
+
+.cr-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cr-chips[hidden] { display: none; }
+
+.cr-chip,
+.cr-undo {
+  border: 1px solid #d6d1c7;
+  background: #fff;
+  color: #3c3a36;
+}
+.cr-chip:hover:not(:disabled),
+.cr-undo:hover:not(:disabled) { border-color: #c96442; }
+
+.cr-bar button:disabled { opacity: 0.6; cursor: default; }
+
+/* Chip menus live on <body> (see chipMenu in content.js), above Gmail's own layers. */
+.cr-menu {
+  position: fixed;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  width: max-content;      /* as wide as the longest option, no wider */
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 3px;
+  border: 1px solid #d6d1c7;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  font: 13px/1.4 "Google Sans", Roboto, Arial, sans-serif;
+}
+.cr-menu[hidden] { display: none; }
+
+/* !important: Gmail's own button styles otherwise enlarge the option text. */
+.cr-menu .cr-opt {
+  font: 13px/1.4 "Google Sans", Roboto, Arial, sans-serif !important;
+  min-width: 0;
+  text-align: left;
+  padding: 3px 12px 3px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: #3c3a36;
+  cursor: pointer;
+}
+.cr-opt:hover { background: #f4f1ec; }
+.cr-opt.cr-selected { background: #fbe9e2; color: #8a3a20; font-weight: 500; }
+
+.cr-status { color: #6b675f; }
+.cr-status.cr-ok { color: #3d6b45; }
+.cr-status.cr-error { color: #b3261e; }
+
+.cr-busy .cr-btn { animation: cr-pulse 1.2s ease-in-out infinite; }
+@keyframes cr-pulse { 50% { opacity: 0.55; } }
+
+.cr-flags {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  padding: 6px 10px 6px 26px;
+  border-radius: 6px;
+  background: #fff4d6;
+  color: #5c4a12;
+}
+.cr-flags[hidden] { display: none; }
+.cr-flags li + li { margin-top: 2px; }
+.cr-flags li.cr-note { color: #6b675f; }

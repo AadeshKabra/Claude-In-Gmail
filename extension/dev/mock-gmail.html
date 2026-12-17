@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Gmail puts your address in the title; content.js reads it to label your own messages "me". -->
+  <title>Inbox - aadesh@example.com - Gmail</title>
+  <link rel="stylesheet" href="../content.css">
+  <style>
+    body { font: 14px Arial, sans-serif; margin: 20px; max-width: 760px; }
+    .adn, .kv { border: 1px solid #ddd; border-radius: 6px; padding: 8px; margin: 6px 0; }
+    .kv { background: #fafafa; }
+    .M9 { border: 2px solid #9ab; border-radius: 6px; padding: 8px; margin-top: 12px; }
+    [g_editable] { min-height: 80px; padding: 6px; border: 1px dashed #bbb; }
+    [role="dialog"] { margin-top: 24px; }
+    .note { color: #777; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <p class="note">Fake Gmail for testing extension/content.js. Rephrase replies come from a stub, not the server.</p>
+
+  <div role="main">
+    <h2>Q3 numbers for the board deck</h2>
+
+    <div class="adn">
+      <span class="gD" email="aadesh@example.com" name="Aadesh Kabra">Aadesh Kabra</span>
+      to <span class="g2" email="dana@acme.com" name="Dana Ruiz">Dana</span>
+      <span class="g3" title="Tue, Dec 8, 2026, 10:02 AM">Dec 8</span>
+      <div class="a3s"><div>Hi Dana,</div><div><br></div><div>Could you send me the Q3 numbers for the West region? I need them for the board deck.</div><div><br></div><div>Thanks!</div></div>
+    </div>
+
+    <div class="kv">
+      <span class="zF" email="dana@acme.com" name="Dana Ruiz">Dana Ruiz</span>
+      <span class="g3" title="Wed, Dec 9, 2026, 4:40 PM">Dec 9</span>
+      <span class="iA">Sure, I'll pull them together by Friday. Do you need the regional split too?</span>
+    </div>
+
+    <div class="adn">
+      <span class="gD" email="dana@acme.com" name="Dana Ruiz">Dana Ruiz</span>
+      to <span class="g2" email="aadesh@example.com" name="Aadesh Kabra">me</span>
+      <span class="g3" title="Mon, Dec 14, 2026, 9:15 AM">Dec 14</span>
+      <div class="a3s"><div>Running behind, sorry! Should I send the draft numbers or wait for the final ones?</div><div class="gmail_quote"><div>On Wed, Dec 9 Dana wrote:</div><blockquote>Sure, I'll pull them together by Friday.</blockquote></div></div>
+    </div>
+
+    <!-- inline reply box -->
+    <div class="ip">
+      <div class="M9">
+        To: <span email="dana@acme.com" name="Dana Ruiz">Dana Ruiz</span>
+        <div class="Ar Au">
+          <div id="reply-body" contenteditable="true" g_editable="true" role="textbox" aria-label="Message Body"><div>hey dana draft is fine, send whatever u have by thurs pls</div><div>need it for the deck on dec 19</div><div><br></div><div><br></div><span class="gmail_signature_prefix">-- </span><br><div class="gmail_signature"><div>Aadesh Kabra</div></div><div class="gmail_quote"><div>On Mon, Dec 14 Dana wrote:</div><blockquote>Running behind, sorry!</blockquote></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Stand-in for the extension APIs content.js uses. window.__payloads records what would be
+    // sent to the server; the reply echoes the settings so the chips can be checked.
+    window.__payloads = [];
+    window.__storage = {};
+    window.chrome = {
+      runtime: {
+        sendMessage(msg) {
+          window.__payloads.push(msg.payload);
+          const p = msg.payload;
+          const n = window.__payloads.length;
+          return new Promise((resolve) => setTimeout(() => resolve({
+            result: {
+              tone: p.tone || 'casual', tone_source: p.tone ? 'user' : 'inferred',
+              level: p.level || 2, purpose: p.purpose || 'nudge', purpose_source: p.purpose ? 'user' : 'inferred',
+              body: `Hi Dana,\n\nRewrite #${n} (tone ${p.tone || 'auto'}, level ${p.level || 'auto'}). The draft numbers are fine.\n\nThanks!`,
+              flags: p.thread.length ? ['You asked for the numbers by Thursday, but the deck is on Dec 19.'] : [],
+              changes: 'Fixed casing and spelling.', note_to_user: '', thread_brief: '', save_action: 'update_draft',
+            },
+          }), 300));
+        },
+      },
+      storage: {
+        local: {
+          async get(key) { return { [key]: window.__storage[key] }; },
+          async set(obj) { Object.assign(window.__storage, obj); },
+        },
+      },
+    };
+
+    // Like Gmail: mouse presses inside a compose box are cancelled (keeps focus in the editor).
+    // This is why native <select> dropdowns never open there.
+    document.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.M9') && !e.target.closest('[g_editable]')) e.preventDefault();
+    }, true);
+    // ...and on release, Gmail puts focus back in the editor, which scrolls the compose box.
+    document.addEventListener('mouseup', (e) => {
+      const compose = e.target.closest('.M9');
+      if (!compose || e.target.closest('[g_editable]')) return;
+      compose.querySelector('[g_editable]').focus();
+      window.dispatchEvent(new Event('scroll'));
+      document.dispatchEvent(new Event('scroll'));
+    }, true);
+
+    // A pop-out compose that appears later, like Gmail's "Compose" window (tests the observer).
+    setTimeout(() => {
+      document.body.insertAdjacentHTML('beforeend', `
+        <div role="dialog"><div class="M9">New message to <span email="priya@acme.com">Priya</span>
+          <div class="Ar Au"><div id="dialog-body" contenteditable="true" g_editable="true"><div>hi priya, can we move our 1:1 to friday</div></div></div>
+        </div></div>`);
+    }, 500);
+  </script>
+  <script src="../content.js"></script>
+</body>
+</html>

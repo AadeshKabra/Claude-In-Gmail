@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Gmail Rephrase</title>
+  <style>
+    body { width: 280px; margin: 0; padding: 14px; font: 13px/1.45 "Segoe UI", Roboto, Arial, sans-serif; color: #3c3a36; }
+    h1 { font-size: 15px; margin: 0 0 10px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #aaa; flex: none; }
+    .ok .dot { background: #3d8b4f; }
+    .down .dot { background: #b3261e; }
+    p { margin: 10px 0 0; color: #6b675f; }
+    code { background: #f4f1ec; padding: 1px 4px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>✨ Gmail Rephrase <span id="version" style="font-weight:400;color:#8a857b;font-size:12px"></span></h1>
+  <div class="row" id="status"><span class="dot"></span><span id="text">Checking the server…</span></div>
+  <p id="help" hidden>Start it with <code>scripts\install-autostart.ps1</code> (starts at every login) or <code>python server/app.py</code>.</p>
+  <p>In Gmail, click <b>✨ Rephrase</b> above your draft.</p>
+  <script src="popup.js"></script>
+</body>
+</html>
