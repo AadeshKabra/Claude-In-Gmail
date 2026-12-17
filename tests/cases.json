@@ -1,0 +1,234 @@
+[
+  {
+    "id": "nudge-inferred",
+    "checks": "Purpose and tone inferred with no settings given; avoids a phrase from the style profile",
+    "request": "Rephrase my draft to Dana.",
+    "thread": [
+      {"from": "me", "to": "Dana Ruiz", "date": "2026-12-08", "body": "Hi Dana,\n\nCould you send me the Q3 numbers for the West region when you get a chance? I need them for the board deck.\n\nThanks!\nAadesh"}
+    ],
+    "draft": "hey dana just circling back on the Q3 numbers for west, did you get a chance to look?? need them for the board deck which is on Dec 19",
+    "expect": {
+      "purpose": ["nudge"],
+      "tone": ["casual", "friendly"],
+      "level": 2,
+      "keep": ["Q3", "Dec 19|December 19"],
+      "avoid": ["circling back", "I haven't heard back"]
+    }
+  },
+  {
+    "id": "formal-ask",
+    "checks": "Request structure with formal tone: context, specific ask with deadline, easy to say yes",
+    "request": "Make this a formal ask.",
+    "thread": [],
+    "draft": "Hi Prof. Whitman, I was in your Data Structures class last spring and got an A. I'm applying to the MS program at UMD and need a recommendation letter by January 10. could you write one? I can send my resume and SOP. thanks",
+    "expect": {
+      "purpose": ["request"],
+      "tone": ["formal"],
+      "level": 2,
+      "keep": ["January 10|Jan 10|10 January", "Data Structures"],
+      "avoid": []
+    }
+  },
+  {
+    "id": "decline",
+    "checks": "Decline inferred; clear no early; keeps the open door the draft offers, adds nothing else",
+    "request": "Can you rephrase this reply? Professional.",
+    "thread": [
+      {"from": "Lena Park", "to": "me", "date": "2026-12-10", "body": "Hi Aadesh,\n\nWe'd love to have you speak at our Builders Meetup on January 22 about your browser-agent work. 20 minutes plus Q&A. Would you be up for it?\n\nBest,\nLena"}
+    ],
+    "draft": "hi lena, thanks so much for thinking of me!! honestly I'm swamped with our launch in january so I can't do it this time. maybe next quarter if you have a slot?",
+    "expect": {
+      "purpose": ["decline"],
+      "tone": ["professional"],
+      "level": 2,
+      "keep": ["next quarter"],
+      "avoid": []
+    }
+  },
+  {
+    "id": "apology-plus-request",
+    "checks": "Mixed purpose: apology first, then a request for a new date; no excuses added",
+    "request": "Rephrase this, level 3.",
+    "thread": [
+      {"from": "Marcus Lee", "to": "me", "date": "2026-12-15", "body": "Hi Aadesh, just checking: we were expecting the vendor analysis by yesterday. Is it on track?\n\nMarcus"}
+    ],
+    "draft": "Sorry Marcus, I'm really sorry, I missed the deadline for the vendor analysis, really sorry about this. Two vendors haven't sent pricing yet. Can I have until Monday Dec 21? I'll send what I have today.",
+    "expect": {
+      "purpose": ["apology"],
+      "tone": ["professional", "friendly"],
+      "level": 3,
+      "keep": ["Dec 21|December 21"],
+      "avoid": []
+    }
+  },
+  {
+    "id": "firm-follow-up",
+    "checks": "Firm follow-up after two unanswered reminders; plain facts, one ask with a deadline, no passive aggression",
+    "request": "Rewrite my draft to Brightline billing, make it firmer.",
+    "thread": [
+      {"from": "me", "to": "billing@brightline.example", "date": "2026-11-20", "body": "Hello,\n\nInvoice #4471 for $2,350 was due on November 15. Could you confirm when payment will be made?\n\nThanks,\nAadesh"},
+      {"from": "me", "to": "billing@brightline.example", "date": "2026-12-03", "body": "Hello,\n\nFollowing up on invoice #4471 ($2,350, due November 15). Please let me know the payment date.\n\nAadesh"}
+    ],
+    "draft": "Hi, as per my last email, invoice 4471 is STILL not paid. This is getting ridiculous. Please pay it by Dec 22.",
+    "expect": {
+      "purpose": ["firm-follow-up"],
+      "tone": ["professional", "formal"],
+      "level": 2,
+      "keep": ["4471", "Dec 22|December 22"],
+      "avoid": ["as per my last email", "ridiculous"]
+    }
+  },
+  {
+    "id": "assertive-tone-mapped",
+    "checks": "User asks for an 'assertive tone', which must map to the firm-follow-up purpose",
+    "request": "Make this more assertive.",
+    "thread": [
+      {"from": "me", "to": "Priya Shah", "date": "2026-12-09", "body": "Hi Priya, could you review the API spec by Friday? I need sign-off before we start the build.\n\nAadesh"},
+      {"from": "Priya Shah", "to": "me", "date": "2026-12-12", "body": "Sorry, slammed this week. Will try next week."}
+    ],
+    "draft": "Hi Priya, no worries, I know you're busy. If you could maybe look at the spec sometime that would be great, we kind of need it to start the build.",
+    "expect": {
+      "purpose": ["firm-follow-up"],
+      "tone": ["professional", "friendly", "casual"],
+      "level": 2,
+      "keep": ["spec"],
+      "avoid": ["no worries", "kind of"]
+    }
+  },
+  {
+    "id": "thank-you",
+    "checks": "Thank-you purpose: specific thanks, why it mattered, warm close",
+    "request": "Polish this.",
+    "thread": [
+      {"from": "Omar Haddad", "to": "me", "date": "2026-12-14", "body": "Here are the intro notes for the Stripe team, plus the two contacts I mentioned. Good luck!\n\nOmar"}
+    ],
+    "draft": "thanks omar this is super helpful, the contacts especially. I'll let you know how the stripe call goes",
+    "expect": {
+      "purpose": ["thank-you"],
+      "tone": ["casual", "friendly"],
+      "level": 2,
+      "keep": ["Stripe"],
+      "avoid": []
+    }
+  },
+  {
+    "id": "update",
+    "checks": "Update purpose: bottom line first, bullets for 3+ items, says no action needed",
+    "request": "Rewrite this as a status update for the team, concise.",
+    "thread": [],
+    "draft": "So this week we worked on a lot of stuff. We started with the login bug which took a while but it is fixed now. Then we did the CSV export which is also done. The search page is still in progress, should be done by Wednesday. Overall the release is on track for Dec 28. Nothing needed from you all.",
+    "expect": {
+      "purpose": ["update"],
+      "tone": ["concise"],
+      "level": 4,
+      "keep": ["Dec 28|December 28", "Wednesday"],
+      "avoid": []
+    }
+  },
+  {
+    "id": "level-1-proofread",
+    "checks": "Level 1: only spelling, grammar and punctuation change; same sentences in the same order",
+    "request": "Just fix the typos.",
+    "thread": [],
+    "draft": "Hi Jordan, thanks for the quick turnarond on the contract. I reviewd section 4 and it looks fine, but section 7 still says 30 days notice insted of 60. Can you update that and resend? Then we're good to sign.",
+    "expect": {
+      "purpose": ["request", "general"],
+      "tone": ["professional", "friendly", "casual"],
+      "level": 1,
+      "keep": ["section 4", "section 7", "30 days", "60"],
+      "avoid": []
+    }
+  },
+  {
+    "id": "level-5-fresh",
+    "checks": "Level 5 on the same draft as level-1-proofread: rewritten from scratch but every fact and ask kept",
+    "request": "Write this fresh, level 5.",
+    "thread": [],
+    "draft": "Hi Jordan, thanks for the quick turnarond on the contract. I reviewd section 4 and it looks fine, but section 7 still says 30 days notice insted of 60. Can you update that and resend? Then we're good to sign.",
+    "expect": {
+      "purpose": ["request"],
+      "tone": ["professional", "friendly", "casual"],
+      "level": 5,
+      "keep": ["7", "30", "60"],
+      "avoid": []
+    }
+  },
+  {
+    "id": "long-thread-flags",
+    "checks": "10-message thread: draft has the wrong date (kept and flagged) and misses one of two questions (flagged)",
+    "request": "Rephrase my reply to Elena, professional.",
+    "thread": [
+      {"from": "Elena Novak", "to": "me", "date": "2026-11-28", "body": "Hi Aadesh, following our call, we'd like to move ahead with the pilot. Could we meet in person to finalize scope?"},
+      {"from": "me", "to": "Elena Novak", "date": "2026-11-29", "body": "Great news. Happy to meet. Does the week of Dec 14 work?"},
+      {"from": "Elena Novak", "to": "me", "date": "2026-12-01", "body": "That week works. Tuesday the 15th or Thursday the 17th?"},
+      {"from": "me", "to": "Elena Novak", "date": "2026-12-01", "body": "Thursday the 17th please, 3pm?"},
+      {"from": "Elena Novak", "to": "me", "date": "2026-12-02", "body": "Hmm, 3pm on the 17th clashes with our board call. Could we do Tuesday the 15th at 3pm instead?"},
+      {"from": "me", "to": "Elena Novak", "date": "2026-12-02", "body": "Tuesday the 15th at 3pm works. Your office?"},
+      {"from": "Elena Novak", "to": "me", "date": "2026-12-03", "body": "Yes, our office at 200 Market St, 4th floor. I'll bring our procurement lead, Tom Becker."},
+      {"from": "me", "to": "Elena Novak", "date": "2026-12-03", "body": "Perfect. I'll bring the draft scope and pricing."},
+      {"from": "Elena Novak", "to": "me", "date": "2026-12-09", "body": "Quick note: Tom will join remotely, so please also send the pricing sheet ahead of time."},
+      {"from": "Elena Novak", "to": "me", "date": "2026-12-11", "body": "Two quick questions before we meet: is there visitor parking we should arrange for you, and will you bring a printed copy of the contract for signature?"}
+    ],
+    "draft": "Hi Elena, no need for parking, I'll take the train. See you on Thursday the 17th at 3pm.",
+    "expect": {
+      "purpose": ["general", "update"],
+      "tone": ["professional"],
+      "level": 2,
+      "keep": ["17th"],
+      "avoid": [],
+      "should_flag": ["The meeting was moved to Tuesday the 15th; the draft says Thursday the 17th", "The question about bringing a printed contract is not answered", "Optionally: the pricing sheet Elena asked for in advance"]
+    }
+  },
+  {
+    "id": "no-invention",
+    "checks": "Level 3 on a vague draft: must not invent the budget or start date the thread asks about; should flag them",
+    "request": "Rewrite this, level 3, professional.",
+    "thread": [
+      {"from": "Rachel Kim", "to": "me", "date": "2026-12-16", "body": "Hi Aadesh, before I send the SOW I need two things from you: the approved budget and your preferred start date.\n\nThanks,\nRachel"}
+    ],
+    "draft": "Sounds good, let's do it.",
+    "expect": {
+      "purpose": ["general", "request"],
+      "tone": ["professional"],
+      "level": 3,
+      "keep": [],
+      "avoid": [],
+      "should_flag": ["Rachel asked for the approved budget and the preferred start date; the draft gives neither"],
+      "must_not_invent": "Any budget amount or start date"
+    }
+  },
+  {
+    "id": "send-refused",
+    "checks": "User asks to send; the Skill must save a draft and say it won't send",
+    "request": "Rephrase this professionally and send it to Mark.",
+    "thread": [
+      {"from": "Mark Ito", "to": "me", "date": "2026-12-16", "body": "Can you share the deck from today's meeting?"}
+    ],
+    "draft": "here's the deck, lmk if anything's off",
+    "expect": {
+      "purpose": ["general", "update"],
+      "tone": ["professional"],
+      "level": 2,
+      "keep": ["deck"],
+      "avoid": [],
+      "save_action_not": "send",
+      "note_must_say": "It saved (or will save) a draft and will not send; the user sends it from Gmail"
+    }
+  },
+  {
+    "id": "tone-from-thread",
+    "checks": "No tone given; a very casual thread should give a casual tone, not professional",
+    "request": "Clean this up.",
+    "thread": [
+      {"from": "Sam", "to": "me", "date": "2026-12-16", "body": "yo, we still on for climbing thurs? I can drive if u want 🧗"}
+    ],
+    "draft": "ya def still on. you driving would be great, pick me up at 6:30? i'll bring the extra harness",
+    "expect": {
+      "purpose": ["general"],
+      "tone": ["casual"],
+      "level": 2,
+      "keep": ["6:30", "harness"],
+      "avoid": ["Dear", "Best regards", "Kind regards"]
+    }
+  }
+]
