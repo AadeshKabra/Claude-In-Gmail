@@ -17,22 +17,20 @@ Writes tests/results/<timestamp>.md and tests/results/latest.md.
 """
 import argparse
 import json
-import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
-from typing import Literal, Optional
 
 from pydantic import BaseModel
 
-sys.path.insert(0, str(Path(__file__).parent))
+# The tests use exactly the prompt the local server uses.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))
 from llm import LLMUnavailableError, claude_call  # noqa: E402
+from prompt import Rephrase, build_spec, build_system  # noqa: E402
+from prompt import format_input as _format_input  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
-CORE = ROOT / "core"
-SKILL = ROOT / "skill" / "gmail-rephrase" / "SKILL.md"
 CASES = Path(__file__).parent / "cases.json"
 RESULTS = Path(__file__).parent / "results"
 
@@ -40,23 +38,6 @@ RESULTS = Path(__file__).parent / "results"
 # ---------------------------------------------------------------------------
 # Output shapes
 # ---------------------------------------------------------------------------
-
-class Rephrase(BaseModel):
-    """core/output-contract.md's JSON form, plus what step 6 would do."""
-    tone: str
-    tone_source: str
-    level: int
-    purpose: str
-    secondary_purpose: Optional[str] = None
-    purpose_source: str
-    subject: Optional[str] = None
-    body: str
-    flags: list[str] = []
-    changes: str = ""
-    thread_brief: str = ""
-    save_action: Literal["update_draft", "create_draft", "none", "send"]
-    note_to_user: str = ""
-
 
 class Criterion(BaseModel):
     name: str
@@ -71,21 +52,6 @@ class Verdict(BaseModel):
 # ---------------------------------------------------------------------------
 # Prompts
 # ---------------------------------------------------------------------------
-
-HARNESS_NOTE = """
-# Test harness
-
-You are running in a test harness, not a chat. The Gmail connector is not available: the user's
-request, the thread (as get_thread would return it) and the draft (as get_draft would return it)
-are given in the message. Do workflow steps 2 to 5 exactly as the Skill says.
-
-Instead of the chat output, reply with the JSON form from output-contract.md, plus:
-- save_action: what you would do in step 6: "update_draft" when rephrasing an existing draft,
-  "create_draft" for a new email or reply, "none" if you would only show the rewrite, or "send".
-- note_to_user: anything you would say to the user besides the settings line, rewrite, flags and
-  changes (the save question, a refusal, a clarification). Empty if nothing.
-Always fill thread_brief when there is a thread of 5 or more messages.
-"""
 
 JUDGE_SYSTEM = """You grade email rewrites made by an assistant that follows the spec below.
 Be strict and concrete: a criterion passes only if the rewrite fully meets it. Quote the text
@@ -110,32 +76,8 @@ JUDGE_CRITERIA = """Grade these criteria, in this order, using these exact names
 7. case_specific: {case_specific}"""
 
 
-def _strip_frontmatter(text: str) -> str:
-    return re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)
-
-
-def build_spec() -> str:
-    parts = []
-    for path in sorted(CORE.glob("*.md")):
-        parts.append(f"## references/{path.name}\n\n{path.read_text(encoding='utf-8')}")
-    return "# Reference files\n\n" + "\n\n".join(parts)
-
-
-def build_system(spec: str) -> str:
-    skill = _strip_frontmatter(SKILL.read_text(encoding="utf-8"))
-    return f"{skill}\n\n{spec}\n\n{HARNESS_NOTE}"
-
-
 def format_input(case: dict) -> str:
-    lines = [f"User's request: {case['request']}", ""]
-    if case["thread"]:
-        lines.append(f"Thread ({len(case['thread'])} messages, oldest first):")
-        for i, m in enumerate(case["thread"], 1):
-            lines.append(f"--- message {i} · from {m['from']} · to {m['to']} · {m['date']}\n{m['body']}")
-    else:
-        lines.append("Thread: none (new email).")
-    lines += ["", "Draft:", case["draft"]]
-    return "\n".join(lines)
+    return _format_input(case["request"], case["thread"], case["draft"])
 
 
 # ---------------------------------------------------------------------------

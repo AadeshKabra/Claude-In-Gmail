@@ -20,13 +20,13 @@ Asking for a different tone or purpose ("make it firmer", "more casual") doesn't
 |---|---|---|---|
 | 1 | Polish | Spelling, grammar, punctuation, obvious typos, a clumsy word here and there | Every sentence, in the same order; the user's own phrases |
 | 2 | Refine | Sentence wording for clarity and tone; merge or split sentences; remove filler | Paragraph structure and order of points; the user's key phrases |
-| 3 | Rewrite | Free rewording; reorder sentences inside a paragraph; tighten or expand to fit the tone | The order and set of points; every fact and ask |
-| 4 | Restructure | Reorder points (e.g. put the ask first); turn prose into bullets or back; change the opening and closing | Every fact, commitment and ask |
+| 3 | Rewrite | Free rewording; reorder sentences inside a paragraph (even in a one-paragraph email); tighten or expand to fit the tone | The paragraphs and their order; the set of points; every fact and ask |
+| 4 | Restructure | Move points between paragraphs; put the ask first in the email; turn prose into bullets or back; change the opening and closing | Every fact, commitment and ask |
 | 5 | Fresh draft | Write the email from scratch for the same purpose, using the draft only as a list of what to say | Every fact, commitment and ask; nothing new is promised |
 
 ## Rules at every level
 
-- Never add facts, numbers, dates, promises, attachments or people that aren't in the draft or the thread.
+- Never add facts, numbers, dates, promises, attachments or people that aren't in the draft or the thread. This includes reasons, causes and consequences, even plausible ones: if the draft says "two vendors haven't sent pricing", don't add "which is holding up the final version".
 - Never drop an ask, a deadline or a commitment.
 - Keep names, figures, links and quoted text exactly as written. A date may be reformatted ("Dec 22" → "December 22") but never changed.
 - Keep the user's language (English stays English, and so on) unless asked to translate.

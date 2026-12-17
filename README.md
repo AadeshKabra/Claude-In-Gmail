@@ -9,7 +9,8 @@ It works in two places, both driven by one shared spec:
 | Surface | For whom | Status |
 |---|---|---|
 | **Claude Skill** (`skill/gmail-rephrase`) | People who write and answer email from the Claude app, using the Gmail connector | Built (v0.3) |
-| **Chrome extension** (`extension/`) | People who write in Gmail itself and want a "Rephrase" button | Planned |
+| **Local server** (`server/`) | Backend for the Chrome extension: runs the rephrase on your PC with `claude -p` | Built (v0.4) |
+| **Chrome extension** (`extension/`) | People who write in Gmail itself and want a "Rephrase" button | Next |
 
 ## Architecture
 
@@ -26,7 +27,7 @@ flowchart TB
     end
 
     CORE -->|"copied in by<br/>scripts/build-skill.ps1"| SKILL
-    CORE -.->|"loaded into system prompt<br/>(planned)"| EXT
+    CORE -->|"read on every request<br/>by server/prompt.py"| SRV
 
     subgraph SKILL["Claude Skill — Claude app"]
         SK["SKILL.md<br/>workflow + rules"]
@@ -34,15 +35,24 @@ flowchart TB
         SK --> GC
     end
 
-    subgraph EXT["Chrome extension — Gmail UI (planned)"]
-        BTN["Rephrase button<br/>tone + level picker"]
-        PX["Backend proxy<br/>holds API key"]
-        API["Claude API<br/>+ prompt caching"]
-        BTN --> PX --> API
+    subgraph EXT["Chrome extension — Gmail UI (next)"]
+        BTN["Rephrase button + chips<br/>tone · level · purpose · undo"]
+        RD["Reads draft + thread<br/>from the Gmail page"]
+        BTN --- RD
     end
 
+    subgraph SRV["Local server — your PC, starts at login"]
+        APP["server/app.py<br/>127.0.0.1:8787 · POST /rephrase"]
+        CLI["claude -p<br/>your subscription"]
+        APP --> CLI
+    end
+
+    EXT -->|"draft + thread + chosen settings"| APP
+    APP -->|"rewrite JSON"| EXT
+    SRV -.->|"later: LLM_PROVIDER=anthropic_api,<br/>deploy to the cloud"| CLOUD(["Cloud host + Claude API"])
+
     GC --> D[("Gmail Drafts")]
-    API --> D
+    EXT -->|"writes the rewrite<br/>into the compose box"| D
     D -->|"you review and<br/>send yourself"| SEND(["Sent"])
 ```
 
@@ -60,7 +70,7 @@ flowchart TB
 
 ### Principles
 
-1. **One spec, two surfaces.** Tones, variation levels, thread handling and your style live in `core/`. Neither surface has its own copy of those rules: the Skill gets a copy at build time, and the extension will load the same files.
+1. **One spec, two surfaces.** Tones, variation levels, thread handling and your style live in `core/`. Neither surface has its own copy of those rules: the Skill gets a copy at build time, and the local server reads the same files on every request (so the tests, which use the server's prompt code, test exactly what the extension gets).
 2. **Minimum clicks.** Infer every setting that can be inferred; never ask about tone, level or purpose. Show the choices instead, so correcting them is one action.
 3. **Tone and purpose are separate.** Tone is how it sounds; purpose is its structure. Any tone works with any purpose (`nudge + formal`, `request + casual`).
 4. **Variation is an instruction, not only a temperature setting.** Each level says exactly what may change. The Claude app has no temperature control, so the levels have to work without it. The extension may also map levels to temperature.
@@ -82,12 +92,17 @@ core/                     Shared spec (edit these)
 skill/gmail-rephrase/     The Claude Skill
   SKILL.md
   references/             Generated from core/ by the build script (don't edit)
+server/                   Local server for the Chrome extension
+  app.py                  HTTP server: /health, /rephrase
+  prompt.py               Builds the prompt from SKILL.md + core/ (shared with the tests)
+  llm.py                  One call through the Claude Code CLI (`claude -p`)
+  logs/                   server.log
 scripts/
   build-skill.ps1         Syncs core/ into the Skill and zips it
+  install-autostart.ps1   Starts the server at every Windows login
 tests/
   cases.json              Sample threads and drafts, with expected results
   run_tests.py            Runs the cases and grades them
-  llm.py                  One call through the Claude Code CLI (`claude -p`)
   results/                Reports (latest.md is the newest)
 dist/                     Build output (gmail-rephrase.zip)
 ```
@@ -108,6 +123,29 @@ dist/                     Build output (gmail-rephrase.zip)
 
 Claude shows you the rewrite, then saves it as a Gmail draft when you agree.
 
+## Local server
+
+The Chrome extension can't run programs itself, so a small server on your PC does the rephrasing with `claude -p`, on your Claude subscription (no API key, no extra cost; it counts toward your plan's usage). It uses only the Python standard library and `pydantic`.
+
+**Start it at every login (once):**
+```powershell
+.\scripts\install-autostart.ps1
+```
+This registers a Task Scheduler task, `GmailRephraseServer`, that runs the server with no window, and starts it now. To remove it: `.\scripts\install-autostart.ps1 -Uninstall`. To run it by hand instead: `python server/app.py`.
+
+**API** (`http://127.0.0.1:8787`):
+
+| | |
+|---|---|
+| `GET /health` | `{"ok": true, "provider": "claude_cli"}` |
+| `POST /rephrase` | Body: `{"draft": "...", "thread": [{"from", "to", "date", "body"}], "tone"?, "level"?, "purpose"?, "request"?}`. Unset settings are inferred. Reply: the JSON in `core/output-contract.md`. |
+
+**Security:** listens on `127.0.0.1` only, and refuses requests from web pages: only Chrome extensions (or local tools with no `Origin`) may call `/rephrase`. Set `ALLOWED_EXTENSION_ID` to allow only this project's extension.
+
+**Speed:** about 4–6 seconds per rephrase in testing. Each call starts a `claude` process, which needs a fair amount of memory: running many at once (for example the test suite plus the server) can fail with "The paging file is too small".
+
+**Settings** (environment variables): `REPHRASE_PORT` (8787), `ALLOWED_EXTENSION_ID`, `CLAUDE_CODE_MODEL`, `CLAUDE_CODE_EFFORT`, `CLAUDE_CODE_TIMEOUT`, `LLM_PROVIDER` (`claude_cli`; `anthropic_api` is planned, for deploying to the cloud).
+
 ## Testing
 
 Tests run the Skill's rewriting rules on sample emails (no real Gmail), using the Claude Code CLI on your own subscription. No API key is needed.
@@ -118,7 +156,7 @@ python tests/run_tests.py
 
 For each case in `tests/cases.json`:
 
-1. **Rephrase:** `claude -p` with `SKILL.md` + `core/*.md` as the system prompt. The thread and draft are given in the message as if read from Gmail.
+1. **Rephrase:** `claude -p` with the same prompt the local server uses (`server/prompt.py`: `SKILL.md` + `core/*.md`). The thread and draft are given in the message as if read from Gmail.
 2. **Exact checks:** purpose, tone and level picked; text that must be kept or removed; never sends.
 3. **Judge:** a second `claude -p` call grades what needs reading: no invented facts, asks kept, level respected, purpose structure, tone, flags.
 
@@ -130,6 +168,7 @@ This tests the rewriting rules, not the Gmail steps (finding drafts, saving). Th
 
 ## Changelog
 
+- **v0.4** — Local server (`server/`) for the Chrome extension, running `claude -p`, with auto-start at login (`scripts/install-autostart.ps1`). The tests now use the server's prompt code. Spec fixes: no added reasons or consequences, even plausible ones; level 3 may reorder sentences within a paragraph, level 4 moves points between paragraphs; problems always go in flags.
 - **v0.3** — Test runner (`tests/`) with 14 cases and an automatic judge, using the Claude Code CLI. Fixes from the first runs: tone inference falls back to the register of your own draft when the other person hasn't written yet; flags are limited to problems you should act on before sending; "rewrite this as a [kind of email]" means level 4; dates may be reformatted but never changed. 14 of 14 cases pass.
 - **v0.2** — Split tone (how it sounds) from purpose (what it's for). New `purposes.md` (nudge, request, firm-follow-up, apology, decline, thank-you, update) and `settings.md` (minimum-click defaults and inference). `assertive` and `apologetic` moved from tones to purposes. Thread brief can be viewed and corrected on request.
 - **v0.1** — Core spec and Claude Skill. README with architecture diagram.
@@ -137,7 +176,8 @@ This tests the rewriting rules, not the Gmail steps (finding drafts, saving). Th
 ## Roadmap
 
 - [ ] Try the Skill on real threads and tune the tones and levels
-- [ ] Chrome extension: Manifest V3 content script with a button in the compose toolbar
-- [ ] Backend proxy for the API key, plus prompt caching of thread context
-- [ ] Extension loads `core/` as its system prompt
+- [x] Local server with auto-start at login
+- [ ] Chrome extension: Manifest V3 content script with a Rephrase button, setting chips and Undo in the compose window
+- [ ] Read the full thread through the Gmail API (the page hides collapsed older messages)
+- [ ] `LLM_PROVIDER=anthropic_api` with prompt caching, and cloud deployment
 - [ ] Free-text box: when a rewrite isn't right, type exactly what to change ("keep my first line, drop the apology")

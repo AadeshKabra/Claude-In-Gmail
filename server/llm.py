@@ -1,6 +1,6 @@
 """One LLM call through the Claude Code CLI (`claude -p`), on your own subscription.
 
-Trimmed from Reacher's llm.py: only the CLI path is kept. Settings (environment variables):
+Used by the local server (app.py) and the tests. Trimmed from Reacher's llm.py: only the CLI path is kept. Settings (environment variables):
 
     CLAUDE_CODE_MODEL    model for the call           default claude-sonnet-5-5
     CLAUDE_CODE_EFFORT   reasoning effort             default medium
@@ -86,6 +86,8 @@ def claude_call(system: str, user: str, schema: type[T] | None = None) -> T | st
             result = subprocess.run(
                 cmd, input=prompt, cwd=work, capture_output=True, text=True,
                 encoding="utf-8", timeout=timeout, env=env,
+                # Run from a window-less server (pythonw), the CLI would otherwise flash a console.
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         except subprocess.TimeoutExpired:
             raise LLMUnavailableError(f"Claude Code took longer than {timeout:g}s; raise CLAUDE_CODE_TIMEOUT.") from None
