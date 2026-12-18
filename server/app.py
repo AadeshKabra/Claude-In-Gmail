@@ -51,9 +51,24 @@ class ThreadMessage(BaseModel):
     body: str
 
 
+class Recipients(BaseModel):
+    """Each entry "Name <address>" or just "address" (core/recipients.md)."""
+    to: list[str] = []
+    cc: list[str] = []
+    bcc: list[str] = []
+
+
+class Sender(BaseModel):
+    """The user, for the sign-off (core/recipients.md, "Sign-off")."""
+    name: str = ""
+    has_signature: bool = False           # a Gmail signature is added below the draft
+
+
 class RephraseRequest(BaseModel):
     draft: str = Field(min_length=1)
     thread: list[ThreadMessage] = []
+    recipients: Optional[Recipients] = None   # None: not known (the model uses the thread)
+    sender: Optional[Sender] = None
     request: str = ""                     # free text, e.g. "make it shorter" (later: the text box)
     tone: Optional[str] = None            # set only when the user picked it; otherwise inferred
     level: Optional[int] = Field(None, ge=1, le=5)
@@ -78,7 +93,10 @@ def rephrase(req: RephraseRequest) -> Rephrase:
     if provider != "claude_cli":
         raise LLMUnavailableError(f"LLM_PROVIDER={provider!r} is not supported yet; use claude_cli.")
     thread = [m.model_dump(by_alias=True) for m in req.thread]
-    out = claude_call(build_system(), format_input(request_text(req), thread, req.draft), Rephrase)
+    recipients = req.recipients.model_dump() if req.recipients else None
+    sender = req.sender.model_dump() if req.sender else None
+    out = claude_call(build_system(),
+                      format_input(request_text(req), thread, req.draft, recipients, sender), Rephrase)
     if out.save_action == "send":          # never send: the extension only writes into the draft
         out.save_action = "update_draft"
     return out

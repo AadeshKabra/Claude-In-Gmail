@@ -16,6 +16,7 @@ Before the first rewrite in a conversation, read these reference files. They are
 - `references/purposes.md` — what it's for, and the structure each purpose needs
 - `references/variation-levels.md` — what each level 1–5 may change, and rules for every level
 - `references/thread-context.md` — how to use and condense the thread, and what to check
+- `references/recipients.md` — who to greet (To, Cc, Bcc) and how; never name Bcc recipients
 - `references/output-contract.md` — what to show and what to save
 - `references/style-profile.md` — the user's own voice and defaults (may be an empty template; that's fine)
 
@@ -32,6 +33,8 @@ Use the first that applies:
 ### 2. Get the thread
 
 If the draft belongs to a thread, or the user named one, fetch it with `get_thread` (use `search_threads` first if you only have a description). Build the context as `thread-context.md` says: 4 messages or fewer, use all; 5 or more, keep the last 3 word for word and condense the rest into a brief. Don't show the brief unless asked.
+
+Note the draft's To, Cc and Bcc (from `get_draft`, with display names) and greet as `recipients.md` says.
 
 Skip this step for a new email with no thread.
 

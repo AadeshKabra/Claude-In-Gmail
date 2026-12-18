@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gmail Rephrase",
-  "version": "0.2.1",
+  "version": "0.3.3",
   "description": "Rephrase Gmail drafts with Claude: one click, tone, level and purpose chosen automatically, using the whole thread as context.",
   "permissions": ["storage"],
   "host_permissions": ["http://127.0.0.1:8787/*"],

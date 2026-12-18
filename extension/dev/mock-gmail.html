@@ -17,6 +17,8 @@
 </head>
 <body>
   <p class="note">Fake Gmail for testing extension/content.js. Rephrase replies come from a stub, not the server.</p>
+  <a href="#" aria-label="Google Account: Aadesh Kabra
+(aadesh@example.com)">A</a>
 
   <div role="main">
     <h2>Q3 numbers for the board deck</h2>
@@ -44,7 +46,9 @@
     <!-- inline reply box -->
     <div class="ip">
       <div class="M9">
-        To: <span email="dana@acme.com" name="Dana Ruiz">Dana Ruiz</span>
+        <!-- recipient chips, current Gmail style -->
+        <div aria-label="To recipients">To: <div class="afV" data-hovercard-id="dana@acme.com" data-name="Dana Ruiz">Dana Ruiz</div></div>
+        <div aria-label="Cc recipients">Cc: <div class="afV" data-hovercard-id="sam@acme.com" data-name="Sam Lee">Sam Lee</div></div>
         <div class="Ar Au">
           <div id="reply-body" contenteditable="true" g_editable="true" role="textbox" aria-label="Message Body"><div>hey dana draft is fine, send whatever u have by thurs pls</div><div>need it for the deck on dec 19</div><div><br></div><div><br></div><span class="gmail_signature_prefix">-- </span><br><div class="gmail_signature"><div>Aadesh Kabra</div></div><div class="gmail_quote"><div>On Mon, Dec 14 Dana wrote:</div><blockquote>Running behind, sorry!</blockquote></div></div>
         </div>
@@ -99,7 +103,10 @@
     // A pop-out compose that appears later, like Gmail's "Compose" window (tests the observer).
     setTimeout(() => {
       document.body.insertAdjacentHTML('beforeend', `
-        <div role="dialog"><div class="M9">New message to <span email="priya@acme.com">Priya</span>
+        <div role="dialog"><div class="M9">New message to Priya
+          <!-- older Gmail style: hidden fields -->
+          <input type="hidden" name="to" value="&quot;Priya Nair&quot; <priya@acme.com>">
+          <input type="hidden" name="bcc" value="boss@acme.com">
           <div class="Ar Au"><div id="dialog-body" contenteditable="true" g_editable="true"><div>hi priya, can we move our 1:1 to friday</div></div></div>
         </div></div>`);
     }, 500);

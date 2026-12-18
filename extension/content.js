@@ -113,6 +113,18 @@
     return m ? m[0].toLowerCase() : '';
   }
 
+  /** The user's name, from Gmail's account button: aria-label "Google Account: Ann Lee (ann@…)". */
+  function myName() {
+    const a = document.querySelector('[aria-label^="Google Account:"]');
+    const m = (a?.getAttribute('aria-label') || '').match(/^Google Account:\s*([^(\n]+?)\s*(\(|$)/);
+    const name = m ? m[1].trim() : '';
+    return name.includes('@') ? '' : name;
+  }
+
+  function hasGmailSignature(body) {
+    return !!body.querySelector('.gmail_signature, [data-smartmail="gmail_signature"]');
+  }
+
   function personOf(node) {
     if (!node) return '';
     const email = (node.getAttribute('email') || '').toLowerCase();
@@ -158,13 +170,89 @@
     return { thread, partial };
   }
 
-  function recipientsOf(body) {
+  // ---- recipients of the draft (core/recipients.md) --------------------------------------
+  // Gmail's markup for recipient chips has changed over the years, so several forms are read:
+  //   <div data-hovercard-id="a@b.com" data-name="Ann Lee">   (current chips)
+  //   <span email="a@b.com" name="Ann Lee">Ann Lee</span>     (older chips, collapsed summary)
+  //   <input name="to" value="Ann Lee <a@b.com>, …">          (older hidden fields)
+  // The field (To/Cc/Bcc) comes from the nearest ancestor labelled "To"/"Cc"/"Bcc"
+  // (aria-label) or holding exactly one to/cc/bcc input. Unknown field → To.
+  const FIELDS = ['to', 'cc', 'bcc'];
+  const EMAIL_RE = /[^\s<>,;"]+@[^\s<>,;"]+\.[^\s<>,;"]+/;
+
+  function fieldOf(node, root) {
+    for (let a = node.parentElement; a && a !== root.parentElement; a = a.parentElement) {
+      const label = (a.getAttribute('aria-label') || '').trim().toLowerCase();
+      const m = label.match(/^(to|cc|bcc)\b/);
+      if (m) return m[1];
+      const inputs = new Set([...a.querySelectorAll('input[name], textarea[name]')]
+        .map((i) => i.name.toLowerCase()).filter((n) => FIELDS.includes(n)));
+      if (inputs.size === 1) return [...inputs][0];
+      if (inputs.size > 1) return 'to';
+    }
+    return 'to';
+  }
+
+  function readRecipients(body) {
     const root = body.closest(SEL.composeRoot);
-    if (!root) return [];
-    return [...new Set([...root.querySelectorAll('[email]')]
-      .filter((n) => !n.closest(SEL.expanded))
-      .map((n) => n.getAttribute('email').toLowerCase())
-      .filter((e) => e && e !== myEmail()))];
+    if (!root) return null;
+    const me = myEmail();
+    const out = { to: new Map(), cc: new Map(), bcc: new Map() };
+    const add = (field, email, name) => {
+      email = (email || '').trim().toLowerCase();
+      if (!EMAIL_RE.test(email)) return;
+      name = (name || '').trim().replace(/^["']|["']$/g, '');
+      if (name.toLowerCase() === email || name.includes('@')) name = '';
+      if (email === me) name = `me, the user${myName() ? ` (${myName()})` : ''}`;
+      const prev = out[field].get(email);
+      if (!prev || (!prev.name && name)) out[field].set(email, { email, name });
+    };
+
+    root.querySelectorAll('[data-hovercard-id*="@"], [email]').forEach((n) => {
+      if (body.contains(n)) return;
+      const msg = n.closest(SEL.expanded);
+      if (msg && root.contains(msg)) return;         // a quoted message's header, not a recipient
+      const email = n.getAttribute('data-hovercard-id') || n.getAttribute('email');
+      const name = n.getAttribute('data-name') || n.getAttribute('name') || n.textContent;
+      add(fieldOf(n, root), email, name);
+    });
+    root.querySelectorAll('input[name], textarea[name]').forEach((i) => {
+      const field = i.name.toLowerCase();
+      if (!FIELDS.includes(field) || !i.value) return;
+      i.value.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).forEach((part) => {
+        const email = (part.match(EMAIL_RE) || [''])[0];
+        add(field, email, part.replace(/<[^>]*>/, '').replace(email, ''));
+      });
+    });
+
+    // A person shown in To and Cc (summary + chips) counts once, in the first field.
+    const seen = new Set();
+    const result = {};
+    FIELDS.forEach((f) => {
+      result[f] = [...out[f].values()].filter((r) => !seen.has(r.email) && seen.add(r.email))
+        .map((r) => (r.name ? `${r.name} <${r.email}>` : r.email));
+    });
+    return FIELDS.some((f) => result[f].length) ? result : null;  // null: not found → use the thread
+  }
+
+  /** Addresses only, for the remembered tone. */
+  function recipientsOf(body) {
+    const r = readRecipients(body);
+    if (!r) return [];
+    return [...r.to, ...r.cc].map((s) => (s.match(EMAIL_RE) || [''])[0])
+      .filter((e) => e && e !== myEmail());
+  }
+
+  /** For the status line, like the greeting: "Armin Gupta", "Dana and Sam",
+   *  "Dana, Sam and Priya", "Dana and 4 others". */
+  function whoLabel(r) {
+    const names = (r?.to || []).map((s) => s.replace(/\s*<[^>]*>$/, ''))
+      .map((n) => (n.startsWith('me, the user') ? 'yourself' : n));
+    if (!names.length) return '';
+    if (names.length === 1) return names[0];
+    const first = names.map((n) => (n.includes('@') ? n : n.split(/\s+/)[0]));
+    if (names.length <= 3) return `${first.slice(0, -1).join(', ')} and ${first.at(-1)}`;
+    return `${first[0]} and ${names.length - 1} others`;
   }
 
   // ---- remembered tone per recipient (core/settings.md, "Remembering choices") -----------
@@ -349,8 +437,11 @@
       }
 
       const recipients = recipientsOf(body);
+      const people = readRecipients(body);
       const { thread, partial } = readThread(body);
       const payload = { draft: state.originalText, thread, ...state.pinned };
+      if (people) payload.recipients = people;
+      payload.sender = { name: myName(), has_signature: hasGmailSignature(body) };
       const notes = [];
       if (!state.pinned.tone) {
         const remembered = await rememberedTone(recipients);
@@ -360,7 +451,9 @@
       if (notes.length) payload.request = `Rephrase my draft. ${notes.join(' ')}`;
 
       setBusy(true);
-      setStatus(thread.length ? `Rephrasing with ${thread.length} message${thread.length > 1 ? 's' : ''} of context…` : 'Rephrasing…');
+      const who = whoLabel(people);
+      const context = thread.length ? `with ${thread.length} message${thread.length > 1 ? 's' : ''} of context` : '';
+      setStatus(['Rephrasing', who && `for ${who}`, context].filter(Boolean).join(' ') + '…');
       let reply;
       try {
         reply = await chrome.runtime.sendMessage({ type: 'rephrase', payload });
@@ -409,7 +502,8 @@
       chip.onChange = (v) => {
         if (v) state.pinned[key] = parse(v); else delete state.pinned[key];
         if (key === 'tone') rememberTone(recipientsOf(body), v || null);
-        run();
+        // Only the Rephrase button runs a rewrite; a chip just sets what the next one uses.
+        setStatus(`${key[0].toUpperCase()}${key.slice(1)} set to ${v || 'auto'}. Click Rephrase to apply.`);
       };
     }
     onChip('tone', tone);

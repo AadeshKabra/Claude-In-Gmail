@@ -66,9 +66,41 @@ def build_system(spec: str | None = None) -> str:
     return f"{skill}\n\n{spec or build_spec()}\n\n{SURFACE_NOTE}"
 
 
-def format_input(request: str, thread: list[dict], draft: str) -> str:
-    """thread: oldest first, each {"from", "to", "date", "body"}."""
+def _many_greeting(to: list[str]) -> str:
+    """recipients.md: four or more in To → name only the first. Stated outright, because the
+    model otherwise tends to list everyone."""
+    if len(to) < 4:
+        return ""
+    named = [re.sub(r"\s*<[^>]*>$", "", r).strip() for r in to]
+    named = [n for n in named if n and "@" not in n and not n.startswith("me, the user")]
+    if not named:
+        return (f"  Greeting: To has {len(to)} people and none has a name, "
+                f"so greet them as 'Hi all,'.")
+    first = named[0].split()[0]
+    return (f"  Greeting: To has {len(to)} people (four or more), so name only the first: "
+            f"'Hi {first} and all,' (formal: 'Dear {named[0]} and all,'). Do not list the others.")
+
+
+def format_input(request: str, thread: list[dict], draft: str,
+                 recipients: dict | None = None, sender: dict | None = None) -> str:
+    """thread: oldest first, each {"from", "to", "date", "body"}.
+    recipients: {"to": [...], "cc": [...], "bcc": [...]}, or None when not known.
+    sender: {"name", "has_signature"}, or None when not known."""
     lines = [f"User's request: {request}", ""]
+    if sender is not None:
+        lines.append(f"From (the user): {sender.get('name') or '(name not known)'}")
+        lines.append("Gmail signature: " + ("added below the draft (has the user's name)"
+                                            if sender.get("has_signature") else "none"))
+        lines.append("")
+    if recipients is not None:
+        lines.append("Recipients of this draft (see recipients.md):")
+        for field in ("to", "cc", "bcc"):
+            names = recipients.get(field) or []
+            lines.append(f"  {field.capitalize()}: {', '.join(names) if names else '(none)'}")
+        hint = _many_greeting(recipients.get("to") or [])
+        if hint:
+            lines.append(hint)
+        lines.append("")
     if thread:
         lines.append(f"Thread ({len(thread)} messages, oldest first):")
         for i, m in enumerate(thread, 1):

@@ -77,7 +77,8 @@ JUDGE_CRITERIA = """Grade these criteria, in this order, using these exact names
 
 
 def format_input(case: dict) -> str:
-    return _format_input(case["request"], case["thread"], case["draft"])
+    return _format_input(case["request"], case["thread"], case["draft"], case.get("recipients"),
+                         case.get("sender"))
 
 
 # ---------------------------------------------------------------------------

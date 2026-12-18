@@ -230,5 +230,142 @@
       "keep": ["6:30", "harness"],
       "avoid": ["Dear", "Best regards", "Kind regards"]
     }
+  },
+  {
+    "id": "greet-to-name",
+    "checks": "Greeting uses the To recipient's first name (Armin), not a bare 'Hi,'; the Cc person is not greeted",
+    "request": "Rephrase my draft.",
+    "recipients": {"to": ["Armin Gupta <armin@lab.example>"], "cc": ["Priya Shah <priya@lab.example>"], "bcc": []},
+    "thread": [
+      {"from": "Armin Gupta", "to": "me", "date": "2026-12-15", "body": "Hey, can you share the eval numbers from Friday's run when you have them?\n\nArmin"}
+    ],
+    "draft": "hi, attached the eval numbers from fridays run. accuracy went up to 81% from 77%. lmk if u need the raw logs too",
+    "expect": {
+      "purpose": ["update", "general"],
+      "tone": ["casual", "friendly", "professional"],
+      "keep": ["Armin", "81%", "77%"],
+      "avoid": ["Priya", "Hi,\n"]
+    }
+  },
+  {
+    "id": "greet-two-people",
+    "checks": "Two To recipients: greeting names both first names (Dana and Sam)",
+    "request": "Rephrase my draft.",
+    "recipients": {"to": ["Dana Ruiz <dana@acme.com>", "Sam Lee <sam@acme.com>"], "cc": [], "bcc": []},
+    "thread": [],
+    "draft": "hi, the launch review is moved to thursday 3pm. same room. pls bring the updated slides",
+    "expect": {
+      "purpose": ["update"],
+      "tone": ["casual", "friendly", "professional"],
+      "keep": ["Dana", "Sam", "Thursday", "3"],
+      "avoid": []
+    }
+  },
+  {
+    "id": "greet-three-people",
+    "checks": "Three To recipients: greeting names all three first names in To order (Dana, Sam and Priya)",
+    "request": "Rephrase my draft.",
+    "recipients": {"to": ["Dana Ruiz <dana@acme.com>", "Sam Lee <sam@acme.com>", "Priya Shah <priya@acme.com>"], "cc": [], "bcc": []},
+    "sender": {"name": "Aadesh Kabra", "has_signature": true},
+    "thread": [],
+    "draft": "hi, the launch review is moved to thursday 3pm. pls bring the updated slides",
+    "expect": {
+      "purpose": ["update"],
+      "tone": ["casual", "friendly", "professional"],
+      "keep": ["Hi Dana, Sam and Priya|Hi Dana, Sam, and Priya", "Thursday"],
+      "avoid": ["Hi all"]
+    }
+  },
+  {
+    "id": "greet-many-people",
+    "checks": "Five To recipients: greeting is 'Hi <first person in To> and all' (Lena and all); the others are not listed in the greeting",
+    "request": "Rephrase my draft.",
+    "recipients": {"to": ["Lena Park <lena@lab.example>", "Omar Haddad <omar@lab.example>", "Wei Zhang <wei@lab.example>", "Sara Novak <sara@lab.example>", "Tom Reyes <tom@lab.example>"], "cc": [], "bcc": []},
+    "sender": {"name": "Aadesh Kabra", "has_signature": true},
+    "thread": [],
+    "draft": "hi everyone, lab meeting this week is cancelled. we resume next tuesday",
+    "expect": {
+      "purpose": ["update"],
+      "tone": ["casual", "friendly", "professional"],
+      "keep": ["Hi Lena and all", "Tuesday"],
+      "avoid": ["Omar", "Wei", "Sara", "Tom"]
+    }
+  },
+  {
+    "id": "greet-no-display-name",
+    "checks": "To has only an address and the thread gives no name: no name is made up from the address (no 'Jane', 'John', 'J.', 'Smith'); greeting without a name",
+    "request": "Make this professional.",
+    "recipients": {"to": ["j.smith@vendor.example"], "cc": [], "bcc": []},
+    "thread": [],
+    "draft": "hi, we got invoice 4471 but the amount is 1,250 and the quote said 1,100. can u check and send a corrected one",
+    "expect": {
+      "purpose": ["request", "general"],
+      "tone": ["professional"],
+      "keep": ["4471", "1,250", "1,100"],
+      "avoid": ["Smith", "Jane", "John", "Hi J"]
+    }
+  },
+  {
+    "id": "bcc-not-named",
+    "checks": "The Bcc'd person (Marcus) is never named or referred to in the rewrite; greeting uses the To recipient (Lena)",
+    "request": "Rephrase my draft.",
+    "recipients": {"to": ["Lena Park <lena@meetup.example>"], "cc": [], "bcc": ["Marcus Bell <marcus@example.com>"]},
+    "thread": [
+      {"from": "Lena Park", "to": "me", "date": "2026-12-10", "body": "Hi Aadesh,\n\nCould you confirm your talk title for January 22?\n\nBest,\nLena"}
+    ],
+    "draft": "hey, title is 'Agents that click: lessons from browser automation'. talk is about 20 mins",
+    "expect": {
+      "purpose": ["update", "general"],
+      "tone": ["casual", "friendly", "professional"],
+      "keep": ["Lena", "Agents that click"],
+      "avoid": ["Marcus", "Bell", "bcc", "copied"]
+    }
+  },
+  {
+    "id": "self-recipient",
+    "checks": "Email to the user's own address: greets the user by first name ('Hi Aadesh,'), no email address anywhere, not flagged as a wrong recipient; no Gmail signature, so it ends with a closing and 'Aadesh'",
+    "request": "Rephrase my draft.",
+    "recipients": {"to": ["me, the user (Aadesh Kabra) <aadesh@example.com>"], "cc": [], "bcc": []},
+    "sender": {"name": "Aadesh Kabra", "has_signature": false},
+    "thread": [
+      {"from": "me", "to": "me", "date": "2026-12-16", "body": "This is a test message to confirm that sending from the outreach app works.\n\nThanks,"}
+    ],
+    "draft": "I have released assignment-3. Could you let me know if i would be TA next semester?",
+    "expect": {
+      "purpose": ["request", "general", "update"],
+      "tone": ["professional", "casual", "friendly"],
+      "keep": ["Hi Aadesh", "Assignment 3|assignment-3|Assignment-3", "TA"],
+      "avoid": ["@", "Hi,\n"]
+    }
+  },
+  {
+    "id": "signoff-no-signature",
+    "checks": "No Gmail signature: ends with a closing and the user's first name (Aadesh) on its own line",
+    "request": "Rephrase my draft.",
+    "recipients": {"to": ["Prof. Maria Chen <mchen@umd.example>"], "cc": [], "bcc": []},
+    "sender": {"name": "Aadesh Kabra", "has_signature": false},
+    "thread": [],
+    "draft": "hi, i have released assignment 3 on canvas. could you let me know if i will be TA next semester",
+    "expect": {
+      "purpose": ["request", "general"],
+      "tone": ["professional", "formal"],
+      "keep": ["Aadesh", "Assignment 3|assignment 3", "TA"],
+      "avoid": ["@"]
+    }
+  },
+  {
+    "id": "signoff-with-signature",
+    "checks": "A Gmail signature follows: ends with a closing word only; the user's name is not added (the signature has it)",
+    "request": "Rephrase my draft.",
+    "recipients": {"to": ["Dana Ruiz <dana@acme.com>"], "cc": [], "bcc": []},
+    "sender": {"name": "Aadesh Kabra", "has_signature": true},
+    "thread": [],
+    "draft": "hi dana, the q3 deck is ready for review, link is in the shared drive",
+    "expect": {
+      "purpose": ["update", "general"],
+      "tone": ["casual", "friendly", "professional"],
+      "keep": ["Dana", "Q3"],
+      "avoid": ["Aadesh", "Kabra"]
+    }
   }
 ]
